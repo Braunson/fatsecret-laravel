@@ -4,7 +4,7 @@ All notable changes to this package are in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [6.0.0] - Unreleased
+## [6.0.0] - 2026-12-23
 
 A new implementation for current PHP and Laravel versions. **This release has breaking changes.** See the
 [upgrade guide](UPGRADE.md).
