@@ -1,152 +1,181 @@
-FatSecret API for Laravel
-============================
-[![StyleCI](https://github.styleci.io/repos/20785589/shield?branch=master)](https://styleci.io/repos/20785589)
-[![Build Status](https://travis-ci.org/Braunson/fatsecret-laravel.svg?branch=master)](https://travis-ci.org/Braunson/fatsecret-laravel)
-[![codecov](https://codecov.io/gh/Braunson/fatsecret-laravel/branch/master/graph/badge.svg)](https://codecov.io/gh/Braunson/fatsecret-laravel)
+# FatSecret API for Laravel
 
-The FatSecret API for Laravel gives you access to the FatSecret API.
+[![tests](https://github.com/Braunson/fatsecret-laravel/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Braunson/fatsecret-laravel/actions/workflows/tests.yml)
+[![Latest Version](https://img.shields.io/packagist/v/braunson/fatsecret-laravel.svg)](https://packagist.org/packages/braunson/fatsecret-laravel)
+[![License](https://img.shields.io/packagist/l/braunson/fatsecret-laravel.svg)](LICENSE)
 
-[FatSecret](http://platform.fatsecret.com/api) provides you with access to comprehensive nutrition data for many thousands of foods, not to mention a range exercises and great weight management tools for your applications.
+A Laravel client for the [FatSecret Platform API](https://platform.fatsecret.com/docs/guides): nutrition data for
+foods, plus profiles, food diaries and weight management tools.
 
-Requirements
--------------
-- Laravel versions: 5.6, 5.7 and 5.8
+- OAuth 1.0 (signed requests) and OAuth 2.0 (bearer tokens, cached automatically)
+- Can call every method of the FatSecret API
+- Typed exceptions
+- Uses the Laravel HTTP client, so `Http::fake()` works in your tests
 
-Looking for 4.x Compatibility?
--------------
-While it may be unsupported now, you can find 4.x compatible versions in the `laravel4` branch or tagged with `4.0`
+> **Version 6 is a major release.** It needs PHP 8.2+ and Laravel 12 or 13. The public methods of version 5 still
+> work. Read the [upgrade guide](UPGRADE.md) before you update.
 
-How to Install
---------------
+## Requirements
 
-1.  Install the `braunson/fatsecret-laravel` package
+| Package version | PHP   | Laravel       |
+|-----------------|-------|---------------|
+| 6.x             | 8.2+  | 12.x, 13.x    |
+| 5.1             | 7.1+  | 5.6, 5.7, 5.8 |
+| 5.0             | 5.4+  | 4.2+          |
+| 4.x (`laravel4` branch) | 5.x | 4.x     |
 
-	```shell
-	$ composer require "braunson/fatsecret-laravel"
-	```
+Laravel 13 needs PHP 8.3 or later.
 
-2.  Update `config/app.php` to activate FatSecret package
+## Installation
 
-	```php
-	# Add `FatSecretServiceProvider` to the `providers` array
-	'providers' => [
-		...
-		Braunson\FatSecret\ServiceProvider::class,
-	]
-
-	# Add the FatSecret Facade to the `aliases` array
-	'aliases' => [
-		...
-		'FatSecret' => Braunson\FatSecret\Facades\Facade::class,
-	]
-	```
-
-
-Configuration
--------------
-
-1. Publish the config file:
-
-	```php
-	php artisan vendor:publish --provider="Braunson\FatSecret\ServiceProvider"
-	```
-
-2. Open your `.env` file and add in
-	```
-	FATSECRET_KEY=YOUR-API-KEY
-	FATSECRET_SECRET=YOUR-API-SECRET
-	```
-
-
-Usage
-------------------------
-
-When you are using this package in a file, make sure to add this to the top of your file:
-
-```php
-use Fatsecret;
+```shell
+composer require braunson/fatsecret-laravel
 ```
 
-The FatSecret is available as `FatSecret`, for example:
+Laravel finds the service provider and the `FatSecret` facade automatically.
 
-```php
-FatSecret::ProfileCreate($userID, &$token, &$secret);
+Add your credentials from <https://platform.fatsecret.com> to `.env`:
+
+```dotenv
+FATSECRET_KEY=your-consumer-key
+FATSECRET_SECRET=your-consumer-secret
 ```
 
-For more information on using the FatSecret API check out the [documentation](http://platform.fatsecret.com/api/)
+To change other settings, publish the configuration file:
 
-Methods
-------------------------
+```shell
+php artisan vendor:publish --tag=fatsecret-config
+```
+
+## Quick start
 
 ```php
-FatSecret::searchIngredients($search_phrase, $page, $maxresults)
+use Braunson\FatSecret\Facades\FatSecret;
+use Illuminate\Support\Arr;
+
+// Search foods
+$result = FatSecret::searchFoods('chicken breast', page: 0, maxResults: 20);
+
+// FatSecret returns one result as an object and more results as an array
+foreach (Arr::wrap($result->foods->food ?? []) as $food) {
+    echo $food->food_name;
+}
+
+// Get one food with its servings and nutrition values
+$food = FatSecret::getFood(33691)->food;
+
+// Search recipes
+$recipes = FatSecret::searchRecipes('soup', options: ['calories.to' => 400]);
+
+// Call any other API method
+$types = FatSecret::call('recipe_types.get.v2');
 ```
-- Search ingredients by phrase, page and max results
+
+Each call returns the JSON response of FatSecret as a `stdClass` object. You can also inject the client:
 
 ```php
-FatSecret::getIngredient($ingredient_id)
+use Braunson\FatSecret\FatSecret;
+
+class FoodController
+{
+    public function show(FatSecret $fatSecret, int $id)
+    {
+        return response()->json($fatSecret->getFood($id));
+    }
+}
 ```
-- Retrieve an ingredient by ID
+
+## Methods
+
+| Method | FatSecret method |
+|--------|------------------|
+| `call(string $method, array $params = [], ?string $token = null, ?string $secret = null)` | Any method |
+| `withProfile(string $token, string $secret)` | Returns a client that makes its calls for a profile |
+| `searchFoods(string $query, int $page = 0, int $maxResults = 20, array $options = [])` | `foods.search` |
+| `getFood(int\|string $foodId, array $options = [])` | `food.get.v6` |
+| `autocompleteFoods(string $expression, int $maxResults = 4, ?string $region = null)` | `foods.autocomplete.v2` (premier) |
+| `findFoodByBarcode(string $barcode, array $options = [])` | `food.find_id_for_barcode.v3` (premier or `barcode` scope) |
+| `searchRecipes(?string $query = null, int $page = 0, int $maxResults = 20, array $options = [])` | `recipes.search.v3` |
+| `getRecipe(int\|string $recipeId, array $options = [])` | `recipe.get.v2` |
+| `dateInt(DateTimeInterface $date)` | Changes a date to the FatSecret date number |
+| `searchIngredients(string $searchPhrase, int $page = 0, int $maxResults = 50)` | `foods.search` (version 5 name) |
+| `getIngredient(int\|string $ingredientId)` | `food.get` (version 5 name, version 1 of the method) |
+| `profileCreate(?string $userId = null)` | `profile.create` |
+| `profileGetAuth(string $userId)` | `profile.get_auth` |
+| `profileRequestScriptSessionKey(array $auth, int $expires = -1, int $consumeWithin = -1, ?string $permittedReferrerRegex = null, bool $cookie = false)` | `profile.request_script_session_key` (deprecated) |
+
+See [docs/usage.md](docs/usage.md) for examples, profiles, error handling and testing.
+
+## Authentication
+
+The default mode is OAuth 1.0. Each request is signed with your consumer secret.
+
+To use OAuth 2.0, set:
+
+```dotenv
+FATSECRET_AUTH=oauth2
+FATSECRET_CLIENT_ID=your-client-id
+FATSECRET_CLIENT_SECRET=your-client-secret
+FATSECRET_SCOPE=basic
+```
+
+The package gets a token, keeps it in your cache until shortly before it expires, and gets a new token when
+FatSecret rejects the old one. FatSecret gives tokens only to the IP addresses that you registered for your
+application.
+
+The `profile.*` methods, and all calls with a profile token, always use OAuth 1.0. FatSecret does not accept
+OAuth 2.0 for them. If you use OAuth 2.0 and profiles together, set `FATSECRET_KEY` and `FATSECRET_SECRET` too.
+
+See [docs/configuration.md](docs/configuration.md) for all options.
+
+## Error handling
+
+The exceptions of the package extend `Braunson\FatSecret\FatSecretException`. Only an `ApiException` has a
+FatSecret error code in `getCode()`. The other exceptions have the code 0.
 
 ```php
-FatSecret::GetKey()
+use Braunson\FatSecret\Exceptions\ApiException;
+use Braunson\FatSecret\FatSecretException;
+
+try {
+    $food = FatSecret::getFood($id);
+} catch (ApiException $e) {
+    // FatSecret returned an error. $e->getCode() is the FatSecret error code.
+} catch (FatSecretException $e) {
+    // Configuration, authentication or network problem.
+}
 ```
-- Gets the set consumer key
 
-```php
-FatSecret::SetKey()
+| Exception | Cause |
+|-----------|-------|
+| `Exceptions\ApiException` | FatSecret returned an [error code](https://platform.fatsecret.com/docs/guides/error-codes) |
+| `Exceptions\AuthenticationException` | The OAuth 2.0 token request failed (`$e->status` is the HTTP status) |
+| `Exceptions\ConfigurationException` | Credentials are missing, the auth mode is not valid, or a URL is not an HTTPS URL |
+| `Exceptions\TransportException` | Network failure, timeout, HTTP error status, or a response that is not valid (`$e->status` is the HTTP status, or `null`) |
+| `InvalidArgumentException` | A parameter name is reserved or not valid, or a value is not a scalar value |
+
+## Testing and development
+
+```shell
+composer install
+composer test      # PHPUnit
+composer lint      # Pint
+composer analyse   # PHPStan
 ```
-- Allows overriding or setting of the consumer key
 
-```php
-FatSecret::GetSecret()
-```
-- Gets the set secret key
+## Documentation
 
-```php
-FatSecret::SetSecret()
-```
-- Allows overriding or setting of the secret key
+- [Usage](docs/usage.md)
+- [Configuration](docs/configuration.md)
+- [Upgrade guide](UPGRADE.md)
+- [Changelog](CHANGELOG.md)
+- [Security policy](SECURITY.md)
 
-```php
-FatSecret::ProfileCreate($userID, $token, $secret)
-```
-- Allows creation of a profile in FS with a user specific ID.
+## Contributing
 
-```php
-FatSecret::ProfileGetAuth($userID, $token, $secret)
-```
-- Get the authentication details of a profile
+Bug reports and pull requests are welcome at <https://github.com/Braunson/fatsecret-laravel>. Add tests for your
+change and make sure that `composer test`, `composer lint` and `composer analyse` pass.
 
-```php
-FatSecret::ProfileRequestScriptSessionKey($auth, $expires, $consumeWithin, $permittedReferrerRegex, $cookie, $sessionKey)
-```
-- Create a new session for JavaScript API users
+## License
 
-
-
-
-
-Reporting Bugs or Feature Requests
-----------------------------------
-
-Please report any bugs or feature requests on the github issues page for this project here:
-
-<https://github.com/braunson/fatsecret/issues>
-
-
-Contributing
-------------
-
--   [Fork](https://help.github.com/articles/fork-a-repo) the [FatSecret on github](https://github.com/braunson/fatsecret)
--   Commit and push until you are happy with your contribution
--   Run the tests to make sure they all pass: `composer install && ./vendor/bin/phpunit`
--   [Make a pull request](https://help.github.com/articles/using-pull-requests)
--   Thanks!
-
-
-License
--------
-
-The FatSecret Laravel API is free software released under the MIT License.
-See [LICENSE](https://github.com/braunson/fatsecret/blob/master/LICENSE) for details. This is not an official release and is released separately from FatSecret.
+MIT. See [LICENSE](LICENSE). This package is not an official FatSecret release.
