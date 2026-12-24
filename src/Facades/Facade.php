@@ -1,18 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Braunson\FatSecret\Facades;
 
-use Illuminate\Support\Facades\Facade as IlluminateFacade;
-
-class Facade extends IlluminateFacade
+/**
+ * The facade class name of version 5 and earlier.
+ *
+ * @deprecated Use \Braunson\FatSecret\Facades\FatSecret.
+ */
+class Facade extends FatSecret
 {
-    /**
-     * Get the registered name of the component.
-     *
-     * @return string
-     */
-    protected static function getFacadeAccessor()
-    {
-        return 'fatsecret';
-    }
+    //
 }
