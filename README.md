@@ -87,24 +87,45 @@ class FoodController
 
 ## Methods
 
-| Method | FatSecret method |
-|--------|------------------|
-| `call(string $method, array $params = [], ?string $token = null, ?string $secret = null)` | Any method |
-| `withProfile(string $token, string $secret)` | Returns a client that makes its calls for a profile |
-| `searchFoods(string $query, int $page = 0, int $maxResults = 20, array $options = [])` | `foods.search` |
-| `getFood(int\|string $foodId, array $options = [])` | `food.get.v6` |
-| `autocompleteFoods(string $expression, int $maxResults = 4, ?string $region = null)` | `foods.autocomplete.v2` (premier) |
-| `findFoodByBarcode(string $barcode, array $options = [])` | `food.find_id_for_barcode.v3` (premier or `barcode` scope) |
-| `searchRecipes(?string $query = null, int $page = 0, int $maxResults = 20, array $options = [])` | `recipes.search.v3` |
-| `getRecipe(int\|string $recipeId, array $options = [])` | `recipe.get.v2` |
-| `dateInt(DateTimeInterface $date)` | Changes a date to the FatSecret date number |
-| `searchIngredients(string $searchPhrase, int $page = 0, int $maxResults = 50)` | `foods.search` (version 5 name) |
-| `getIngredient(int\|string $ingredientId)` | `food.get` (version 5 name, version 1 of the method) |
-| `profileCreate(?string $userId = null)` | `profile.create` |
-| `profileGetAuth(string $userId)` | `profile.get_auth` |
-| `profileRequestScriptSessionKey(array $auth, int $expires = -1, int $consumeWithin = -1, ?string $permittedReferrerRegex = null, bool $cookie = false)` | `profile.request_script_session_key` (deprecated) |
+The "Plan" column shows the FatSecret plan that a method needs. "Premier or higher" means Premier Free or
+Premier. See [FatSecret plans](#fatsecret-plans).
+
+| Method | FatSecret method | Plan |
+|--------|------------------|------|
+| `call(string $method, array $params = [], ?string $token = null, ?string $secret = null)` | Any method | Depends on the method |
+| `withProfile(string $token, string $secret)` | Returns a client that makes its calls for a profile | All |
+| `searchFoods(string $query, int $page = 0, int $maxResults = 20, array $options = [])` | `foods.search` | All |
+| `searchFoodsDetailed(string $query, int $page = 0, int $maxResults = 20, array $options = [])` | `foods.search.v6` | **Premier or higher** |
+| `getFood(int\|string $foodId, array $options = [])` | `food.get.v6` | All (the options: **Premier or higher**) |
+| `autocompleteFoods(string $expression, int $maxResults = 4, ?string $region = null)` | `foods.autocomplete.v2` | **Premier or higher** |
+| `findFoodByBarcode(string $barcode, array $options = [])` | `food.find_id_for_barcode.v3` | **Premier or higher** |
+| `getFoodBrands(?string $startsWith = null, string $brandType = 'manufacturer', array $options = [])` | `food_brands.get.v2` | **Premier or higher** |
+| `searchRecipes(?string $query = null, int $page = 0, int $maxResults = 20, array $options = [])` | `recipes.search.v3` | All |
+| `getRecipe(int\|string $recipeId, array $options = [])` | `recipe.get.v2` | All |
+| `dateInt(DateTimeInterface $date)` | Changes a date to the FatSecret date number | All |
+| `searchIngredients(string $searchPhrase, int $page = 0, int $maxResults = 50)` | `foods.search` (version 5 name) | All |
+| `getIngredient(int\|string $ingredientId)` | `food.get` (version 5 name, version 1 of the method) | All |
+| `profileCreate(?string $userId = null)` | `profile.create` | All |
+| `profileGetAuth(string $userId)` | `profile.get_auth` | All |
+| `profileRequestScriptSessionKey(array $auth, int $expires = -1, int $consumeWithin = -1, ?string $permittedReferrerRegex = null, bool $cookie = false)` | `profile.request_script_session_key` (deprecated) | All |
 
 See [docs/usage.md](docs/usage.md) for examples, profiles, error handling and testing.
+
+## FatSecret plans
+
+FatSecret has three plans. The plan of your account controls which methods you can call:
+
+| Plan | Methods of this package |
+|------|-------------------------|
+| Basic | All methods that show "All" in the table above |
+| Premier Free | Basic, and the **Premier or higher** methods and options. United States data only |
+| Premier | Premier Free, and the `region` and `language` parameters (localization) |
+
+- If your plan does not include a method, FatSecret returns an error and the package throws an `ApiException`.
+- With OAuth 2.0, also ask for the scopes of your plan. For Premier Free and Premier:
+  `FATSECRET_SCOPE="basic premier barcode"`.
+- Image recognition and natural language processing are optional additions to the Premier plans. This package
+  has no methods for them.
 
 ## Authentication
 

@@ -14,8 +14,10 @@ A new implementation for current PHP and Laravel versions. **This release has br
 - Support for Laravel 12 and 13.
 - OAuth 2.0 (client credentials) with automatic token caching and one retry when FatSecret rejects a token.
 - `FatSecret::call()` to call any FatSecret API method.
-- `searchFoods()`, `getFood()` (`food.get.v6`), `autocompleteFoods()`, `findFoodByBarcode()`, `searchRecipes()`
-  and `getRecipe()`.
+- `searchFoods()`, `getFood()` (`food.get.v6`), `searchRecipes()` and `getRecipe()`.
+- Methods for the Premier Free and Premier plans: `searchFoodsDetailed()` (`foods.search.v6`),
+  `autocompleteFoods()`, `findFoodByBarcode()` and `getFoodBrands()`.
+- Support for Guzzle 8.
 - `FatSecret::dateInt()` to change a date to the FatSecret date number.
 - `FatSecret::withProfile()` for calls that are made for a profile.
 - Exception classes `ApiException`, `AuthenticationException`, `ConfigurationException` and `TransportException`.

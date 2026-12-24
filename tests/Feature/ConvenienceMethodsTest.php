@@ -55,6 +55,22 @@ class ConvenienceMethodsTest extends TestCase
                 fn () => FatSecret::searchFoods('oat', 2, 10, ['region' => 'CA', 'language' => 'fr', 'max_results' => 50]),
                 ['method' => 'foods.search', 'search_expression' => 'oat', 'page_number' => '2', 'max_results' => '10', 'region' => 'CA', 'language' => 'fr'],
             ],
+            'searchFoodsDetailed defaults' => [
+                fn () => FatSecret::searchFoodsDetailed('toast'),
+                ['method' => 'foods.search.v6', 'search_expression' => 'toast', 'page_number' => '0', 'max_results' => '20'],
+            ],
+            'searchFoodsDetailed with options' => [
+                fn () => FatSecret::searchFoodsDetailed('toast', 3, 50, ['food_type' => 'brand', 'include_food_images' => true, 'page_number' => 9]),
+                ['method' => 'foods.search.v6', 'search_expression' => 'toast', 'page_number' => '3', 'max_results' => '50', 'food_type' => 'brand', 'include_food_images' => 'true'],
+            ],
+            'getFoodBrands defaults' => [
+                fn () => FatSecret::getFoodBrands(),
+                ['method' => 'food_brands.get.v2', 'brand_type' => 'manufacturer'],
+            ],
+            'getFoodBrands with arguments' => [
+                fn () => FatSecret::getFoodBrands('k', 'restaurant', ['region' => 'AU']),
+                ['method' => 'food_brands.get.v2', 'starts_with' => 'k', 'brand_type' => 'restaurant', 'region' => 'AU'],
+            ],
             'getFood' => [
                 fn () => FatSecret::getFood(33691, ['flag_default_serving' => true]),
                 ['method' => 'food.get.v6', 'food_id' => '33691', 'flag_default_serving' => 'true'],

@@ -38,24 +38,38 @@ foreach (Arr::wrap($food->servings->serving) as $serving) {
 }
 ```
 
-The last argument of these methods is an array of more parameters. Most of them need a premier account:
+The last argument of these methods is an array of more parameters:
 
 ```php
+// Premier or higher (Premier Free, Premier)
+FatSecret::getFood(33691, ['flag_default_serving' => true, 'include_food_images' => true]);
+
+// Paid Premier plan with localization
 FatSecret::searchFoods('lait', options: ['region' => 'FR', 'language' => 'fr']);
-FatSecret::getFood(33691, ['flag_default_serving' => true]);
 ```
 
-Premier accounts can also use these methods:
+### Premier or higher
+
+These methods need the Premier Free or the Premier plan. With OAuth 2.0, they also need the `premier` scope,
+and the barcode method needs the `barcode` scope (`FATSECRET_SCOPE="basic premier barcode"`). On a Basic
+account, FatSecret returns an error and the package throws an `ApiException`.
 
 ```php
 // foods.autocomplete.v2: a maximum of 10 suggestions
 $suggestions = Arr::wrap(FatSecret::autocompleteFoods('chick', 6)->suggestions->suggestion ?? []);
 
-// food.find_id_for_barcode.v3 (also available with the "barcode" scope)
-$food = FatSecret::findFoodByBarcode('041570054621')->food;
+// food.find_id_for_barcode.v3
+$food = FatSecret::findFoodByBarcode('722252266194')->food;
 
-// foods.search.v6 has no method of its own. Its response has a different structure (foods_search).
-$result = FatSecret::call('foods.search.v6', ['search_expression' => 'toast', 'max_results' => 10]);
+// foods.search.v6: each food has its servings. The response has a different structure from searchFoods().
+$result = FatSecret::searchFoodsDetailed('toast', maxResults: 10, options: ['flag_default_serving' => true]);
+
+foreach (Arr::wrap($result->foods_search->results->food ?? []) as $food) {
+    // $food->food_id, $food->food_name, $food->servings->serving, ...
+}
+
+// food_brands.get.v2: brand types are "manufacturer", "restaurant" and "supermarket"
+$brands = FatSecret::getFoodBrands('k', 'restaurant');
 ```
 
 `findFoodByBarcode()` accepts UPC-A, EAN-8 and EAN-13 barcodes, with or without spaces and hyphens, and changes

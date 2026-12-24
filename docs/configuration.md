@@ -38,8 +38,11 @@ including the profile methods.
 FATSECRET_AUTH=oauth2
 FATSECRET_CLIENT_ID=your-client-id
 FATSECRET_CLIENT_SECRET=your-client-secret
-FATSECRET_SCOPE="basic premier"
+FATSECRET_SCOPE="basic premier barcode"
 ```
+
+- The default scope is `basic`. For the Premier Free and Premier plans, use `basic premier barcode`: the
+  **Premier or higher** methods need the `premier` scope, and `findFoodByBarcode()` also needs `barcode`.
 
 - FatSecret documents these scopes: `basic`, `premier`, `barcode`, `localization`, `nlp`, `image-recognition`
   and `feedback`. Your account must have access to a scope before you can ask for it.

@@ -127,6 +127,8 @@ class FatSecret
     /**
      * Create a new profile with a user specified ID.
      *
+     * Plan: all plans (Basic, Premier Free, Premier).
+     *
      * @param  string|null  $userId  Your ID for the new profile (null if you do not use your own IDs)
      */
     public function profileCreate(?string $userId = null): stdClass
@@ -136,6 +138,8 @@ class FatSecret
 
     /**
      * Get the auth details (token and secret) of a profile.
+     *
+     * Plan: all plans (Basic, Premier Free, Premier).
      *
      * @param  string  $userId  Your ID for the profile
      */
@@ -177,12 +181,16 @@ class FatSecret
     }
 
     /**
-     * Search foods (foods.search). Premier accounts can use call('foods.search.v6', ...) for more data.
+     * Search foods (foods.search).
+     *
+     * Plan: all plans (Basic, Premier Free, Premier).
+     * Premier or higher: searchFoodsDetailed() gives more data for each food.
      *
      * @param  string  $query  The phrase to search for
      * @param  int  $page  The zero-based page number
      * @param  int  $maxResults  The number of results for each page (FatSecret permits a maximum of 50)
-     * @param  array<string, mixed>  $options  More parameters, for example region and language (premier)
+     * @param  array<string, mixed>  $options  More parameters. Premier or higher: generic_description.
+     *                                         Paid Premier with localization: region and language.
      */
     public function searchFoods(string $query, int $page = 0, int $maxResults = 20, array $options = []): stdClass
     {
@@ -194,9 +202,38 @@ class FatSecret
     }
 
     /**
+     * Search foods and get the servings of each food in the same response (foods.search.v6).
+     *
+     * Plan: Premier or higher (Premier Free, Premier). OAuth 2.0 scope: premier.
+     * The response has a different structure from searchFoods(): its top property is foods_search.
+     *
+     * @param  string  $query  The phrase to search for
+     * @param  int  $page  The zero-based page number
+     * @param  int  $maxResults  The number of results for each page (FatSecret permits a maximum of 50)
+     * @param  array<string, mixed>  $options  More parameters, for example food_type, flag_default_serving,
+     *                                         include_food_images, include_food_attributes,
+     *                                         include_food_classification_data and include_nutrient_content_tags.
+     *                                         Paid Premier with localization: region and language.
+     */
+    public function searchFoodsDetailed(string $query, int $page = 0, int $maxResults = 20, array $options = []): stdClass
+    {
+        return $this->call('foods.search.v6', [
+            'search_expression' => $query,
+            'page_number' => $page,
+            'max_results' => $maxResults,
+        ] + $options);
+    }
+
+    /**
      * Get a food with its servings (food.get.v6).
      *
-     * @param  array<string, mixed>  $options  More parameters, for example flag_default_serving (premier)
+     * Plan: all plans (Basic, Premier Free, Premier).
+     * All the parameters in $options need Premier or higher.
+     *
+     * @param  array<string, mixed>  $options  Premier or higher: flag_default_serving, include_food_images,
+     *                                         include_food_attributes, include_food_classification_data and
+     *                                         include_nutrient_content_tags. Paid Premier with localization:
+     *                                         region and language.
      */
     public function getFood(int|string $foodId, array $options = []): stdClass
     {
@@ -204,9 +241,12 @@ class FatSecret
     }
 
     /**
-     * Get search suggestions for the start of a phrase (foods.autocomplete.v2, premier).
+     * Get search suggestions for the start of a phrase (foods.autocomplete.v2).
+     *
+     * Plan: Premier or higher (Premier Free, Premier). OAuth 2.0 scope: premier.
      *
      * @param  int  $maxResults  The number of suggestions (FatSecret permits a maximum of 10)
+     * @param  string|null  $region  Paid Premier with localization only
      */
     public function autocompleteFoods(string $expression, int $maxResults = 4, ?string $region = null): stdClass
     {
@@ -218,11 +258,15 @@ class FatSecret
     }
 
     /**
-     * Find the food for a barcode (food.find_id_for_barcode.v3, premier or the barcode scope).
+     * Find the food for a barcode (food.find_id_for_barcode.v3).
+     *
+     * Plan: Premier or higher (Premier Free, Premier). OAuth 2.0 scopes: premier and barcode.
      *
      * UPC-A, EAN-8 and EAN-13 barcodes are changed to GTIN-13. Change a UPC-E barcode to UPC-A first.
      *
-     * @param  array<string, mixed>  $options  More parameters, for example region and language
+     * @param  array<string, mixed>  $options  More parameters, for example flag_default_serving and
+     *                                         include_food_attributes. Paid Premier with localization:
+     *                                         region and language.
      */
     public function findFoodByBarcode(string $barcode, array $options = []): stdClass
     {
@@ -238,13 +282,33 @@ class FatSecret
     }
 
     /**
+     * Get the food brands (food_brands.get.v2).
+     *
+     * Plan: Premier or higher (Premier Free, Premier). OAuth 2.0 scope: premier.
+     *
+     * @param  string|null  $startsWith  The first characters of the brand name (null for the most popular brands)
+     * @param  string  $brandType  "manufacturer", "restaurant" or "supermarket"
+     * @param  array<string, mixed>  $options  Paid Premier with localization: region and language
+     */
+    public function getFoodBrands(?string $startsWith = null, string $brandType = 'manufacturer', array $options = []): stdClass
+    {
+        return $this->call('food_brands.get.v2', [
+            'starts_with' => $startsWith,
+            'brand_type' => $brandType,
+        ] + $options);
+    }
+
+    /**
      * Search recipes (recipes.search.v3).
+     *
+     * Plan: all plans (Basic, Premier Free, Premier).
      *
      * @param  string|null  $query  The phrase to search for (null for all recipes)
      * @param  int  $page  The zero-based page number
      * @param  int  $maxResults  The number of results for each page (FatSecret permits a maximum of 50)
      * @param  array<string, mixed>  $options  More parameters, for example recipe_types, must_have_images,
-     *                                         'calories.from', 'calories.to', 'prep_time.to' and sort_by
+     *                                         'calories.from', 'calories.to', 'prep_time.to' and sort_by.
+     *                                         Paid Premier with localization: region.
      */
     public function searchRecipes(?string $query = null, int $page = 0, int $maxResults = 20, array $options = []): stdClass
     {
@@ -258,7 +322,9 @@ class FatSecret
     /**
      * Get a recipe with its ingredients and directions (recipe.get.v2).
      *
-     * @param  array<string, mixed>  $options  More parameters, for example region (premier)
+     * Plan: all plans (Basic, Premier Free, Premier).
+     *
+     * @param  array<string, mixed>  $options  Paid Premier with localization: region
      */
     public function getRecipe(int|string $recipeId, array $options = []): stdClass
     {
@@ -278,6 +344,8 @@ class FatSecret
     /**
      * Search foods by phrase, page and max results (foods.search). This is the version 5 name of searchFoods().
      *
+     * Plan: all plans (Basic, Premier Free, Premier).
+     *
      * @param  string  $searchPhrase  The phrase to search for
      * @param  int  $page  The zero-based page number
      * @param  int  $maxResults  The number of results for each page (FatSecret permits a maximum of 50)
@@ -294,6 +362,8 @@ class FatSecret
     /**
      * Get a food by ID (food.get). This is the version 5 method: it uses version 1 of the FatSecret method,
      * so that the response does not change. Use getFood() in new code.
+     *
+     * Plan: all plans (Basic, Premier Free, Premier).
      */
     public function getIngredient(int|string $ingredientId): stdClass
     {
